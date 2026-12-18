@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inkleaf Notes</title>
-<meta name="description" content="Inkleaf: handwriting notes for stylus tablets. Android app download and iPad app with Apple Pencil support.">
+<meta name="description" content="Inkleaf: handwriting notes for pen tablets. Downloads for Android tablets and Windows, and the iPad app with Apple Pencil support.">
 <meta name="theme-color" content="#0d6b61">
 <link rel="icon" href="app/icons/icon-192.png">
 <link rel="apple-touch-icon" href="app/icons/apple-touch-icon.png">
@@ -41,6 +41,7 @@ h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:28px 0 14px;font-weigh
       <p class="lead">Pen, fountain pen and brush with real pressure, page templates and a two-page spread, PDF annotation, locked notes. Works offline; notes stay on your tablet.</p>
       <div class="cta">
         <a class="btn a" href="Inkleaf-2.1.0.apk" download id="apk">Download for Android</a>
+        <a class="btn b" href="Inkleaf-Setup-2.1.0.exe">Download for Windows</a>
         <a class="btn b" href="app/">Open on iPad</a>
       </div>
     </div>
@@ -50,8 +51,10 @@ h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:28px 0 14px;font-weigh
 
 <style>
 .wrap{max-width:1180px;margin:0 auto;padding:44px 20px}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:1080px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.two{grid-template-columns:minmax(0,1fr)}}
+.go+.go{margin-left:8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px}
 .card h2{font-size:26px;line-height:1.15;margin:0 0 6px}
 .sub{color:var(--muted);margin:0 0 18px}
@@ -74,6 +77,17 @@ ol li{margin:0 0 10px}
       </ol>
       <a class="go" href="Inkleaf-2.1.0.apk" download>Download APK (866 KB)</a>
       <div class="meta">Version 2.1.0 · tested on a Samsung Galaxy Tab S8 (Android 14) and an Android 14 tablet emulator<br>SHA-256 <code>647dd2b6f6d6d4c1abf7684ee959fca538f8cc828623b5449e9aa61f53211e44</code></div>
+    </section>
+    <section class="card" id="windows">
+      <h2>Windows pen tablets</h2>
+      <p class="sub">Windows 11 2-in-1s and tablets with a pen: ASUS, Surface, Lenovo and others. Windows 10 works with Microsoft's WebView2 Runtime installed.</p>
+      <ol>
+        <li>Tap <b>Download for Windows</b> and open <b>Inkleaf-Setup-2.1.0.exe</b>.</li>
+        <li>If Windows says it protected your PC, tap <b>More info</b>, then <b>Run anyway</b>. The installer is not code-signed yet, so Windows does not recognise it.</li>
+        <li>Tap <b>Install</b> (no administrator rights needed), then start Inkleaf from the Start menu.</li>
+      </ol>
+      <a class="go" href="Inkleaf-Setup-2.1.0.exe">Installer (1.1 MB)</a><a class="go" href="Inkleaf-2.1.0-portable.zip">Portable zip</a>
+      <div class="meta">Version 2.1.0 · tested on Windows with Windows Ink pen and touch input: pressure, barrel button, eraser end, file dialogs, Explorer, Start menu shortcuts. Esc or Alt+Left closes a note.<br>Installer SHA-256 <code>82a55ac678af409af3ab2af03989bbddd68bcb9cd39d0b48ebc360e130b71860</code></div>
     </section>
     <section class="card" id="ipad">
       <h2>iPad with Apple Pencil</h2>
@@ -102,11 +116,11 @@ footer{max-width:1180px;margin:0 auto;padding:10px 20px 40px;color:var(--muted);
     <li><b>Writes like paper</b><span>Pressure-sensitive pen, pencil, fountain pen, calligraphy brush and highlighter. Hold at the end of a stroke to turn it into a clean shape.</span></li>
     <li><b>Pages and templates</b><span>Lined, grid, dotted, Cornell, planner and music pages; two pages side by side in landscape.</span></li>
     <li><b>PDFs</b><span>Import lecture slides or papers, write on them, export the result as PDF.</span></li>
-    <li><b>Stylus first</b><span>Once a pen is seen, fingers scroll and zoom while only the pen draws. The S Pen button erases on Android.</span></li>
+    <li><b>Stylus first</b><span>Once a pen is seen, fingers scroll and zoom while only the pen draws. The pen's side button and eraser end erase on Android and Windows.</span></li>
     <li><b>Private</b><span>Notes are stored on the tablet. Locked notes are encrypted with your PIN. Sync to your own WebDAV folder if you want.</span></li>
     <li><b>Text, images, files</b><span>Text boxes, stickers, photos and attachments on any page; search across notes.</span></li>
   </ul>
 </div></section>
-<footer>Inkleaf 2.1.0 for Android tablets and iPad</footer>
+<footer>Inkleaf 2.1.0 for Android tablets, Windows pen tablets and iPad</footer>
 </body>
 </html>
