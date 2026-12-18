@@ -61,7 +61,7 @@ def windows():
     found = []
     def cb(h, _):
         if u32.IsWindowVisible(h):
-            n = u32.GetWindowTextLengthW(h); b = ctypes.create_unicode_buffer(n + 1); u32.GetWindowTextW(h, b, n + 1)
+            b = ctypes.create_unicode_buffer(512); u32.InternalGetWindowText(h, b, 512)   # never sends a message, so a busy window can't block us
             c = ctypes.create_unicode_buffer(256); u32.GetClassNameW(h, c, 256)
             pid = W.DWORD(); u32.GetWindowThreadProcessId(h, ctypes.byref(pid))
             found.append((h, b.value, c.value, pid.value))
@@ -164,8 +164,10 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         state['last'] = time.time()
         c = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))) or b'{}')
+        t = time.time()
         try: ans = do(c)
         except Exception as e: ans = 'error: ' + str(e); print('driver error in', c.get('op'), e, flush=True)
+        if c.get('op') not in ('result',): print(f"  · {c.get('op')} {c.get('match', c.get('keys', c.get('name', '')))} -> {ans[:80]!r} ({time.time() - t:.2f}s)", flush=True)
         b = ans.encode()
         self.send_response(200); self.cors(); self.send_header('Content-Type', 'text/plain'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
 
