@@ -29,7 +29,7 @@ namespace Inkleaf
   const back = () => window.__inkleafBack && window.__inkleafBack();
   addEventListener('keydown', (e) => {
     if (e.defaultPrevented) return;
-    const overlay = document.querySelector('.modal-back, .sheet-back.show');
+    const overlay = document.querySelector('.modal-back.show, .sheet-back.show');  // a dialog fading out does not count
     if ((e.key === 'Escape' && !overlay) || (e.altKey && e.key === 'ArrowLeft')) { e.preventDefault(); back(); }
   });
   addEventListener('mouseup', (e) => { if (e.button === 3) { e.preventDefault(); back(); } });

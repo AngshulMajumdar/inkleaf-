@@ -231,7 +231,11 @@
     await waitFor(() => $('.pin-field'), 5000, 'pin prompt');
     $('.pin-field').value = '2468'; $('.pin-ok').click();
     await waitFor(() => sheet() && $('.box-image img') && $('.box-image img').naturalWidth > 0, 15000, 'unlocked');
-    await cmd('key', { keys: 'esc' }); await waitFor(() => $('#listView.active'), 8000, 'list');
+    await sleep(300);
+    T.keys = [];
+    await cmd('key', { keys: 'esc' });
+    try { await waitFor(() => $('#listView.active'), 8000, 'list'); }
+    catch (e) { throw new Error('Esc after unlocking did not close the note' + lastKeys()); }
     return 'encrypted, reopened with attachments';
   });
   step('Start menu shortcut opens its note in the running app', async () => {
