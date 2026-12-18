@@ -142,6 +142,9 @@ def do(c):
         for h, t, cl, pid in windows():
             if h != state['hwnd'] and c['match'].lower() in t.lower() and (not c.get('cls') or cl == c['cls']): u32.PostMessageW(h, 0x10, 0, 0)
         time.sleep(0.8); return 'ok'
+    if op == 'windows':
+        fg = u32.GetForegroundWindow()
+        return '; '.join(f"{t or '(no title)'}[{cl}]{' *front*' if h == fg else ''}" for h, t, cl, pid in windows()[:25])
     if op == 'dialog':
         for h, t, cl, pid in windows():
             if cl == '#32770' and pid == state['proc'].pid: return t or '(untitled)'

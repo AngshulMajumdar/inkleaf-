@@ -5,7 +5,11 @@
   const T = { errors: [], pd: [] };
   addEventListener('pointerdown', (e) => { T.pd.push(`${e.pointerType}/b${e.button}/bs${e.buttons}/p${e.pressure.toFixed(2)}`); if (T.pd.length > 6) T.pd.shift(); }, true);
   const lastPd = () => ' [pointerdown: ' + T.pd.join(' | ') + ']';
-  addEventListener('error', (e) => T.errors.push(String(e.message)));
+  T.keys = [];
+  addEventListener('keydown', (e) => { T.keys.push(`${e.key}@${(document.activeElement && (document.activeElement.className || document.activeElement.tagName)) || '-'}${e.defaultPrevented ? ' (handled)' : ''}`); if (T.keys.length > 6) T.keys.shift(); }, true);
+  const lastKeys = () => ' [keys seen: ' + (T.keys.join(' | ') || 'none') + '; overlay ' + !!document.querySelector('.modal-back, .sheet-back.show') + ']';
+  // Chrome's harmless notice when a window resize outpaces ResizeObserver callbacks; not a script error
+  addEventListener('error', (e) => { if (!/ResizeObserver loop/.test(e.message)) T.errors.push(String(e.message)); });
   addEventListener('unhandledrejection', (e) => T.errors.push('rejection: ' + (e.reason && e.reason.message || e.reason)));
   const cmd = async (op, args = {}) => {
     const r = await fetch('http://localhost:8081/cmd', { method: 'POST', body: JSON.stringify({ op, dpr: devicePixelRatio, ...args }) });
@@ -218,7 +222,10 @@
     for (let i = 0; i < 2; i++) { await waitFor(() => $('.pin-field'), 5000, 'pin'); $('.pin-field').value = '2468'; $('.pin-ok').click(); await sleep(400); }
     await waitFor(() => I().cur && I().cur.note.locked && I().cur.key, 15000, 'locked');
     await sleep(800);
-    await cmd('key', { keys: 'esc' }); await waitFor(() => $('#listView.active'), 8000, 'list');
+    T.keys = [];
+    await cmd('key', { keys: 'esc' });
+    try { await waitFor(() => $('#listView.active'), 8000, 'list'); }
+    catch (e) { const t = await cmd('windows'); throw new Error('Esc after locking did not close the note' + lastKeys() + ' windows: ' + t); }
     (await import(new URL('js/crypto.js', location.href).href)).forgetKeys();
     $$('.card').find((c) => c.textContent.includes('Windows test')).click();
     await waitFor(() => $('.pin-field'), 5000, 'pin prompt');
