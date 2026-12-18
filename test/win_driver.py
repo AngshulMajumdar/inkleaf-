@@ -162,6 +162,7 @@ class H(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(204); self.cors(); self.end_headers()
     def do_POST(self):
+        state['last'] = time.time()
         c = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))) or b'{}')
         try: ans = do(c)
         except Exception as e: ans = 'error: ' + str(e); print('driver error in', c.get('op'), e, flush=True)
@@ -183,9 +184,11 @@ def start(script):
 
 print('pen device', bool(PEN_DEV), 'touch device', bool(TOUCH_DEV), flush=True)
 start(os.path.join(HERE, 'windows-suite.js'))
-t0 = time.time()
-while not state['done'] and time.time() - t0 < 1500 and state['proc'].poll() is None: time.sleep(0.5)
-if not state['done']: state['results'].append('FAIL  suite did not finish'); print('FAIL  suite did not finish (app exited: %s)' % state['proc'].poll(), flush=True)
+t0 = state['last'] = time.time()
+while not state['done'] and time.time() - t0 < 1500 and state['proc'].poll() is None and time.time() - state['last'] < 150: time.sleep(0.5)
+if not state['done']:
+    state['results'].append('FAIL  suite did not finish')
+    print('FAIL  suite stopped answering (app exited: %s, last command %.0f s ago)' % (state['proc'].poll(), time.time() - state['last']), flush=True)
 ImageGrab.grab().save(os.path.join(OUT, '98-end.png'))
 
 # restart the app: are the notes still there?

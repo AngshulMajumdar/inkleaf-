@@ -64,12 +64,15 @@ namespace Inkleaf
             try
             {
                 file.Dispose(); file = null;
-                if (mode == "share") Process.Start("explorer.exe", "/select,\"" + filePath + "\"");
+                string path = filePath;
+                // launched from another thread: the page is waiting on this call and must not wait for the other app
+                if (mode == "share") Sta(() => Process.Start("explorer.exe", "/select,\"" + path + "\""));
                 else if (mode == "view")
-                {
-                    try { Process.Start(new ProcessStartInfo(filePath) { UseShellExecute = true }); }
-                    catch { Process.Start("rundll32.exe", "shell32.dll,OpenAs_RunDLL " + filePath); }
-                }
+                    Sta(() =>
+                    {
+                        try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
+                        catch { Process.Start("rundll32.exe", "shell32.dll,OpenAs_RunDLL " + path); }
+                    });
                 return "ok";
             }
             catch (Exception e) { return "error: " + e.Message; }
@@ -182,6 +185,13 @@ namespace Inkleaf
         public string takeNote() { var n = form.pendingNote; form.pendingNote = null; return n; }
 
         // ---------- helpers
+        static void Sta(Action a)
+        {
+            var t = new System.Threading.Thread(() => { try { a(); } catch { } }) { IsBackground = true };
+            t.SetApartmentState(System.Threading.ApartmentState.STA);
+            t.Start();
+        }
+
         static byte[] PngIco(byte[] png)
         {
             // an .ico holding one PNG image (Windows Vista and later read these)
