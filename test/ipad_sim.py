@@ -35,8 +35,13 @@ class Results(BaseHTTPRequestHandler):
         self.send_response(204); self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Access-Control-Allow-Headers', '*'); self.end_headers()
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
-        try: events.append(json.loads(body))
-        except Exception: pass
+        try:
+            e = json.loads(body)
+            if 'r' in e:  # screenshot this step before the page moves on (the page waits for this reply)
+                n = sum(1 for x in events if 'r' in x) + 1
+                shot(f"{n:02d}-{e['r'][0]}")
+            events.append(e)
+        except Exception as x: print('result server:', x, flush=True)
         self.send_response(204); self.send_header('Access-Control-Allow-Origin', '*'); self.end_headers()
 
 
@@ -73,7 +78,7 @@ while time.time() - t0 < 1500 and not finished:
         e = events[k]; k += 1
         if 'ua' in e: out(f"Safari: {e['ua']} · {e['touch']} touch points · {e['size']} css px")
         if 'r' in e:
-            n += 1; s, name, msg = e['r']; out(f'{s}  {name} — {msg}'); shot(f'{n:02d}-{s}')
+            n += 1; s, name, msg = e['r']; out(f'{s}  {name} — {msg}')
         if e.get('done'): finished = True
     time.sleep(0.3)
 if not finished: out('FAIL  Suite did not finish in Mobile Safari (no result for 25 minutes)'); shot('timeout')

@@ -2,7 +2,7 @@
 // Apple Pencil input is simulated with PointerEvents of pointerType "pen" carrying pressure, as Safari delivers it.
 window.__wkR = []; window.__wkDone = false;
 // in the iPad simulator the suite reports to the runner's result server (test/ipad_sim.py)
-const report = (o) => { if (/selftest/.test(location.search)) fetch('http://localhost:8081/log', { method: 'POST', body: JSON.stringify(o) }).catch(() => {}); };
+const report = (o) => /selftest/.test(location.search) ? fetch('http://localhost:8081/log', { method: 'POST', body: JSON.stringify(o) }).catch(() => {}) : Promise.resolve();
 const done = () => { window.__wkDone = true; report({ done: true }); };
 (async () => {
   const R = [], errors = [];
@@ -52,9 +52,12 @@ const done = () => { window.__wkDone = true; report({ done: true }); };
     await waitFor(() => $('#fab'), 10000, 'app');
     const hint = await waitFor(() => $('.ios-hint'), 5000, 'install hint');
     assert(/Add to Home Screen/.test(hint.textContent), 'hint text');
-    hint.querySelector('button').click(); await sleep(300);
+    return 'hint shown in Safari tab';
+  });
+  step('Install hint can be dismissed', async () => {
+    $('.ios-hint button').click(); await sleep(300);
     assert(!$('.ios-hint'), 'hint did not close');
-    return 'hint shown in Safari tab, dismissed';
+    return 'dismissed and remembered';
   });
   step('Safari page-zoom gesture is blocked', async () => {
     const e = new Event('gesturechange', { cancelable: true, bubbles: true });
@@ -195,8 +198,8 @@ const done = () => { window.__wkDone = true; report({ done: true }); };
     let r;
     try { r = ['PASS', name, String(await Promise.race([fn(), sleep(60000).then(() => { throw new Error('step timed out'); })]) || '')]; }
     catch (e) { r = ['FAIL', name, e && e.message || String(e)]; }
-    window.__wkR.push(r); report({ r });
-    await sleep(700); // let the runner take a screenshot of this step
+    window.__wkR.push(r);
+    await report({ r }); // the runner screenshots this step before replying
   }
   done(R);
 })();
