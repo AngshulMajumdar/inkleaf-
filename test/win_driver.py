@@ -82,9 +82,13 @@ def to_screen(pt, dpr):
     ox, oy = origin(); return ox + pt[0] * dpr, oy + pt[1] * dpr
 
 def activate(h=None):
+    # bring Inkleaf to the front without a lone Alt key press (that would put the window into menu-keyboard mode)
     h = h or state['hwnd']
-    u32.keybd_event(0x12, 0, 0, 0); u32.keybd_event(0x12, 0, 2, 0)   # lets this process move another window to the front
-    u32.ShowWindow(h, 9); u32.SetForegroundWindow(h); time.sleep(0.3)
+    if u32.GetForegroundWindow() == h: return
+    if not u32.SetForegroundWindow(h) or u32.GetForegroundWindow() != h:
+        maxed = u32.IsZoomed(h)
+        u32.ShowWindow(h, 6); time.sleep(0.2); u32.ShowWindow(h, 3 if maxed else 9); u32.SetForegroundWindow(h)
+    time.sleep(0.4)
 
 def keys(spec):
     seq = {'esc': [0x1B], 'alt+left': [0x12, 0x25]}[spec]
@@ -150,6 +154,9 @@ def do(c):
     if op == 'result':
         s, n, m = c['r']; line = f'{s}  {n} — {m}'; print(line, flush=True); state['results'].append(line); return 'ok'
     if op == 'done': state['done'] = True; return 'ok'
+    if op == 'alive':
+        fg = u32.GetForegroundWindow()
+        return 'foreground' if fg == state['hwnd'] else 'background'
     if op == 'check': state['check'] = c; return 'ok'
     if op == 'crash': print('FAIL  Test script crashed — ' + c.get('msg', ''), flush=True); state['results'].append('FAIL  crash'); state['done'] = True; return 'ok'
     return 'unknown op'
@@ -167,7 +174,8 @@ class H(BaseHTTPRequestHandler):
         t = time.time()
         try: ans = do(c)
         except Exception as e: ans = 'error: ' + str(e); print('driver error in', c.get('op'), e, flush=True)
-        if c.get('op') not in ('result',): print(f"  · {c.get('op')} {c.get('match', c.get('keys', c.get('name', '')))} -> {ans[:80]!r} ({time.time() - t:.2f}s)", flush=True)
+        if c.get('op') == 'alive': print(f"  - alive: page {c.get('visible')}, focus {c.get('focus')}, window {ans}", flush=True)
+        elif c.get('op') not in ('result',): print(f"  - {c.get('op')} {c.get('match', c.get('keys', c.get('name', '')))} -> {ans[:80]!r} ({time.time() - t:.2f}s)", flush=True)
         b = ans.encode()
         self.send_response(200); self.cors(); self.send_header('Content-Type', 'text/plain'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
 

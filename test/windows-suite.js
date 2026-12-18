@@ -44,6 +44,8 @@
     throw new Error(`tapping "${label}" did not select ${tool}` + lastPd());
   }
   await waitFor(() => window.__inkleaf && $('#fab'), 20000, 'app start');
+  // heartbeat: shows in the driver log whether the page is still running, visible and focused
+  setInterval(() => { cmd('alive', { visible: document.visibilityState, focus: document.hasFocus() }).catch(() => {}); }, 10000);
 
   const steps = [];
   const step = (name, fn) => steps.push([name, fn]);
