@@ -1,0 +1,20 @@
+name: iPad Safari test
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  ipad:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Available iPad simulators
+        run: xcrun simctl list devices available | grep -i ipad || true
+      - name: Run Inkleaf in Mobile Safari on an iPad simulator
+        run: python3 -u test/ipad_sim.py
+      - name: Screenshots and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipad-safari-results
+          path: test/out

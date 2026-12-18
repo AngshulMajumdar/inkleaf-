@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#f6f7f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121413" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Inkleaf — handwriting notes for tablets with a stylus: Android tablets and iPad with Apple Pencil.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Inkleaf">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Inkleaf Notes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ LIST VIEW ============ -->
+  <section id="listView" class="view active">
+    <header class="bar list-bar">
+      <button class="icon-btn" id="btnDrawer" aria-label="Menu"></button>
+      <div class="bar-title" id="listTitle">All notes</div>
+      <button class="icon-btn" id="btnSearch" aria-label="Search"></button>
+      <button class="icon-btn" id="btnListMore" aria-label="More"></button>
+    </header>
+    <div class="search-row" id="searchRow">
+      <input id="searchInput" type="search" placeholder="Search notes" autocomplete="off">
+      <button class="icon-btn" id="btnSearchClose" aria-label="Close search"></button>
+    </div>
+    <header class="bar select-bar" id="selectBar">
+      <button class="icon-btn" id="btnSelClose" aria-label="Cancel selection"></button>
+      <div class="bar-title" id="selCount">0 selected</div>
+      <button class="icon-btn" id="btnSelAll" aria-label="Select all"></button>
+    </header>
+    <div class="list-count" id="listCount"></div>
+    <main id="notesGrid" class="grid"></main>
+    <div id="emptyState" class="empty"></div>
+    <div class="sel-actions" id="selActions"></div>
+    <button class="fab" id="fab" aria-label="New note"></button>
+  </section>
+
+  <!-- ============ DRAWER ============ -->
+  <div id="drawerBack" class="drawer-back"></div>
+  <nav id="drawer" class="drawer" aria-label="Folders">
+    <div class="drawer-head">
+      <img src="icons/icon-192.png" alt="" width="36" height="36">
+      <div><div class="brand">Inkleaf</div><div class="brand-sub">Notes</div></div>
+      <button class="icon-btn" id="btnSettings" aria-label="Settings"></button>
+    </div>
+    <div id="drawerList"></div>
+  </nav>
+
+  <!-- ============ EDITOR VIEW ============ -->
+  <section id="editorView" class="view">
+    <header class="bar editor-bar">
+      <button class="icon-btn" id="btnBack" aria-label="Back"></button>
+      <input id="titleInput" class="title-input" placeholder="Title" autocomplete="off" enterkeyhint="done">
+      <button class="icon-btn" id="btnUndo" aria-label="Undo"></button>
+      <button class="icon-btn" id="btnRedo" aria-label="Redo"></button>
+      <button class="icon-btn" id="btnEdMore" aria-label="More"></button>
+    </header>
+    <div class="ed-body">
+      <div id="scroller" class="scroller">
+        <div id="doc" class="page paper-plain">
+          <div class="paper"></div>
+          <div id="editor" class="content" spellcheck="true"></div>
+          <div class="doc-boxes boxes"></div>
+        </div>
+      </div>
+      <canvas id="inkCanvas" class="ink-canvas"></canvas>
+      <div id="zoomChip" class="zoom-chip"></div>
+      <div id="lassoBar" class="lasso-bar"></div>
+    </div>
+    <div id="recBar" class="rec-bar">
+      <span class="rec-dot"></span><span id="recTime">0:00</span><span class="rec-lbl">Recording</span>
+      <button class="btn" id="btnRecCancel">Cancel</button>
+      <button class="btn primary" id="btnRecStop">Save</button>
+    </div>
+    <footer class="toolbar">
+      <div class="mode-switch" role="tablist">
+        <button id="modeText" role="tab" aria-label="Keyboard"></button>
+        <button id="modePen" role="tab" aria-label="Handwriting"></button>
+      </div>
+      <div id="textTools" class="tools"></div>
+      <div id="penTools" class="tools"></div>
+    </footer>
+    <div id="popover" class="popover"></div>
+  </section>
+
+  <div id="busy" class="busy"><div class="busy-box"><div class="spinner"></div><div id="busyText">Working…</div></div></div>
+  <div id="toast" class="toast" role="status"></div>
+  <input type="file" id="fileImage" accept="image/*" hidden>
+  <input type="file" id="filePdf" accept="application/pdf,.pdf" hidden>
+  <input type="file" id="fileBackup" accept=".json,application/json" hidden>
+  <input type="file" id="fileAny" hidden>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

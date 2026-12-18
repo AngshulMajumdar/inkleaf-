@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Inkleaf storage check</title></head>
+<body><pre id="o">checking…</pre>
+<script>
+// Fresh page load, outside the app: read what Inkleaf stored in IndexedDB and whether its service worker is active.
+(async () => {
+  const notes = await new Promise((res) => {
+    const r = indexedDB.open('inkleaf');
+    r.onsuccess = () => { const q = r.result.transaction('notes').objectStore('notes').getAll(); q.onsuccess = () => res(q.result.filter((n) => !n.deleted).map((n) => n.title + (n.locked ? ' (locked)' : ''))); q.onerror = () => res(['read error']); };
+    r.onerror = () => res(['open error']);
+  });
+  const reg = await navigator.serviceWorker.getRegistration('/app/');
+  const check = { notes, worker: !!(reg && reg.active), caches: await caches.keys() };
+  document.getElementById('o').textContent = JSON.stringify(check, null, 2);
+  fetch('http://localhost:8081/log', { method: 'POST', body: JSON.stringify({ check }) });
+})();
+</script></body></html>
