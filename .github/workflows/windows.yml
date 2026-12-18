@@ -20,7 +20,7 @@ jobs:
         run: |
           if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) { choco install nsis -y --no-progress; $env:Path += ";${env:ProgramFiles(x86)}\NSIS" }
           makensis win/installer.nsi
-          Compress-Archive -Path win/dist/* -DestinationPath Inkleaf-2.1.0-portable.zip
+          Compress-Archive -Path win/dist/* -DestinationPath Inkleaf-2.1.0-portable.zip -Force
           Get-Item Inkleaf-Setup-2.1.0.exe, Inkleaf-2.1.0-portable.zip | Select-Object Name, Length
       - name: Install silently
         run: |
