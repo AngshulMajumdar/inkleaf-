@@ -1,6 +1,7 @@
 name: iPad Safari test
 on:
   push:
+    paths: ['app/**', 'test/ipad*', 'test/check.html', '.github/workflows/ipad-safari.yml']
   workflow_dispatch:
 permissions:
   contents: write

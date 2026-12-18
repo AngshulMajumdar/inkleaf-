@@ -1,0 +1,47 @@
+name: Windows build and test
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Inkleaf.exe
+        run: |
+          dotnet build win/src -c Release -o win/dist
+          Copy-Item app win/dist/www -Recurse
+          Remove-Item win/dist/*.pdb -ErrorAction SilentlyContinue
+          Get-ChildItem win/dist | Select-Object Name, Length
+      - name: Build the installer
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) { choco install nsis -y --no-progress; $env:Path += ";${env:ProgramFiles(x86)}\NSIS" }
+          makensis win/installer.nsi
+          Compress-Archive -Path win/dist/* -DestinationPath Inkleaf-2.1.0-portable.zip
+          Get-Item Inkleaf-Setup-2.1.0.exe, Inkleaf-2.1.0-portable.zip | Select-Object Name, Length
+      - name: Install silently
+        run: |
+          Start-Process .\Inkleaf-Setup-2.1.0.exe -ArgumentList '/S' -Wait
+          Get-Item "$env:LOCALAPPDATA\Programs\Inkleaf\Inkleaf.exe", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Inkleaf.lnk"
+          Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Inkleaf | Select-Object DisplayName, DisplayVersion
+      - name: Functional test with Windows Ink pen and touch input
+        run: |
+          python -m pip install --quiet pillow
+          python -u test/win_driver.py "$env:LOCALAPPDATA\Programs\Inkleaf\Inkleaf.exe" test/out-win
+      - name: Uninstall
+        if: always()
+        run: |
+          Start-Process "$env:LOCALAPPDATA\Programs\Inkleaf\Uninstall.exe" -ArgumentList '/S' -Wait
+          Start-Sleep 3
+          "Installed files left: " + (Test-Path "$env:LOCALAPPDATA\Programs\Inkleaf\Inkleaf.exe")
+      - name: Save the build and results to the windows-results branch
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p out && cp -r test/out-win/* out/ 2>/dev/null; cp Inkleaf-Setup-2.1.0.exe Inkleaf-2.1.0-portable.zip out/ 2>/dev/null
+          cd out && git init -q -b windows-results && git add -A
+          git -c user.name="Windows test" -c user.email="actions@github.com" commit -q -m "Windows build and results for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" windows-results

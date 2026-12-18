@@ -46,6 +46,7 @@ const fmtDate = (t) => {
 function busy(on, text = 'Working…') { $('#busyText').textContent = text; $('#busy').classList.toggle('show', on); }
 // Inside the Android app, window.InkleafNative saves to Downloads/Inkleaf and opens the share sheet.
 const NATIVE = N.NATIVE;
+const WINDOWS = !!(NATIVE && NATIVE.platform && NATIVE.platform() === 'windows'); // Windows app shell
 const nativeSave = (blob, name, share) => N.saveFile(blob, name, share ? 'share' : 'save');
 async function download(blob, name) {
   if (NATIVE) { await nativeSave(blob, name, false); return; }
@@ -1077,7 +1078,7 @@ async function editorMenu() {
     '-',
     { label: 'AI tools', icon: 'ai', value: 'ai' },
     { label: 'Share note', icon: 'share', value: 'share' },
-    NATIVE ? { label: 'Add to home screen', icon: 'pin', value: 'pin' } : null,
+    NATIVE ? { label: WINDOWS ? 'Add to Start menu' : 'Add to home screen', icon: 'pin', value: 'pin' } : null,
     '-',
     { label: 'Export as PDF', icon: 'download', value: 'x-pdf' },
     { label: 'Export as image', icon: 'image', value: 'x-png' },
@@ -1350,7 +1351,7 @@ async function pinToHome() {
     ctx.fillText(n.locked ? '🔒' : ((n.title || 'N')[0] || 'N').toUpperCase(), 108, 110);
   }
   const r = N.pinShortcut(n.id, (n.title || 'Note').slice(0, 24), c.toDataURL('image/png').split(',')[1]);
-  toast(r === 'ok' ? 'Confirm on screen to add it to your home screen' : r === 'unsupported' ? 'Your launcher does not support pinned shortcuts' : 'Could not add: ' + r, 3000);
+  toast(r === 'created' ? 'Shortcut added to the Start menu and desktop' : r === 'ok' ? 'Confirm on screen to add it to your home screen' : r === 'unsupported' ? 'Your launcher does not support pinned shortcuts' : 'Could not add: ' + r, 3000);
 }
 
 // ---------------------------------------------------------------- WebDAV sync
