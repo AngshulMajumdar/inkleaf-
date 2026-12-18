@@ -25,5 +25,6 @@ jobs:
         run: |
           cd test/out
           git init -q -b results && git add -A
+          git diff --cached --quiet && exit 0
           git -c user.name="iPad test" -c user.email="actions@github.com" commit -q -m "iPad Safari results for ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" results

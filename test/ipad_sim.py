@@ -52,7 +52,14 @@ print(f"Simulator: {dev['name']} ({rt.split('.')[-1]})", flush=True)
 sh('xcrun', 'simctl', 'boot', udid, check=False)
 sh('xcrun', 'simctl', 'bootstatus', udid, '-b')
 shot = lambda name: sh('xcrun', 'simctl', 'io', udid, 'screenshot', os.path.join(OUT, name + '.png'), check=False)
-open_url = lambda u: sh('xcrun', 'simctl', 'openurl', udid, u)
+def open_url(u):
+    # a freshly booted simulator can time out launching Safari the first time: retry
+    for i in range(4):
+        r = subprocess.run(['xcrun', 'simctl', 'openurl', udid, u], capture_output=True, text=True)
+        if r.returncode == 0: return
+        print(f'openurl attempt {i + 1} failed: {r.stderr.strip()[:160]}', flush=True); time.sleep(15)
+    raise SystemExit('Safari did not open ' + u)
+time.sleep(20)  # let SpringBoard finish starting after boot
 
 lines, fails = [], 0
 def out(s):
