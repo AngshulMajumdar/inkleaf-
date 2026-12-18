@@ -2,6 +2,8 @@ name: iPad Safari test
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   ipad:
     runs-on: macos-15
@@ -18,3 +20,10 @@ jobs:
         with:
           name: ipad-safari-results
           path: test/out
+      - name: Save screenshots to the results branch
+        if: always()
+        run: |
+          cd test/out
+          git init -q -b results && git add -A
+          git -c user.name="iPad test" -c user.email="actions@github.com" commit -q -m "iPad Safari results for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" results
