@@ -41,7 +41,9 @@ jobs:
         if: always()
         shell: bash
         run: |
-          mkdir -p out && cp -r test/out-win/* out/ 2>/dev/null; cp Inkleaf-Setup-2.1.0.exe Inkleaf-2.1.0-portable.zip out/ 2>/dev/null
+          mkdir -p out
+          cp -r test/out-win/* out/ 2>/dev/null || true
+          cp Inkleaf-Setup-2.1.0.exe Inkleaf-2.1.0-portable.zip out/ 2>/dev/null || true
           cd out && git init -q -b windows-results && git add -A
           git -c user.name="Windows test" -c user.email="actions@github.com" commit -q -m "Windows build and results for ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" windows-results

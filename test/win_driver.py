@@ -173,7 +173,10 @@ srv = ThreadingHTTPServer(('127.0.0.1', 8081), H); threading.Thread(target=srv.s
 def start(script):
     state['proc'] = subprocess.Popen([EXE, '--data', DATA, '--selftest', script])
     t0 = time.time()
-    while not (state['hwnd'] := app_hwnd()):
+    state['hwnd'] = None
+    while not state['hwnd']:
+        state['hwnd'] = app_hwnd()
+        if state['hwnd']: break
         if time.time() - t0 > 60: raise SystemExit('Inkleaf window did not appear')
         time.sleep(0.5)
     u32.ShowWindow(state['hwnd'], 3); activate()
