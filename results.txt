@@ -1,0 +1,24 @@
+PASS  App starts inside the Windows shell with its bridge — https://app.inkleaf, Edg/158.0.0.0
+PASS  Windows Hello check answers — Windows Hello available: no
+PASS  Native HTTP reaches the internet — gstatic 204, Claude API 401 (no key)
+PASS  New page note opens in draw mode — page 900×1273 css px at 1× scale
+PASS  Windows Ink pen draws with pressure — pressure 0.15–0.87 [pointerdown: pen/b0/bs1/p0.15]
+PASS  Finger scrolls instead of drawing — finger did not draw; scrolled 0 px
+PASS  Pen barrel button erases — barrel button acted as eraser [pointerdown: pen/b0/bs1/p0.15 | pen/b2/bs2/p0.50]
+PASS  Pen eraser end erases — eraser end removed the stroke [pointerdown: pen/b0/bs1/p0.15 | pen/b2/bs2/p0.50 | pen/b0/bs1/p0.50 | pen/b5/bs32/p0.50]
+PASS  Hold-to-shape turns a rough loop into an ellipse — ellipse (97 points)
+PASS  Fountain pen and calligraphy brush from the toolbar — pen, fountain, brush
+PASS  Tap on the page in text mode starts a text box — text box from a real tap
+PASS  Image and attachment — image box and attachment
+PASS  Attachment opens in its Windows app — opened in "notes.txt - Notepad"
+PASS  Windows file dialog opens and cancels — dialog "Open" opened and was cancelled
+PASS  Export as PDF saves to Downloads and shows it in Explorer — PDF 82418 bytes; Explorer showed "Inkleaf - File Explorer"
+PASS  Two pages; side by side in a wide window, stacked in a narrow one — narrow 804×749: stacked; maximised 1024×697: stacked
+PASS  Esc closes the note and saves it — 3 strokes, 3 boxes, 2 pages
+PASS  Import a PDF — 2 pages rendered, annotated; Alt+Left closed it
+PASS  Lock with a PIN, reopen with it — encrypted, reopened with attachments
+PASS  Start menu shortcut opens its note in the running app — shortcuts: start/lecture.lnk;desktop/Inkleaf.lnk;desktop/lecture.lnk; second launch handed the note to the running app
+PASS  A note called "con" (reserved name on Windows) still exports and pins — saved as _con.pdf, shortcut _con.lnk
+PASS  Backup is written to Downloads — backup 111939 bytes
+PASS  No script errors — none
+PASS  Notes kept after closing and restarting the app — ['Windows test (locked)', 'lecture', 'con']

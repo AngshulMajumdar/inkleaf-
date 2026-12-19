@@ -1,0 +1,1 @@
+(async()=>{for(let i=0;i<100&&!window.__inkleaf;i++)await new Promise(r=>setTimeout(r,100));await fetch('http://localhost:8081/cmd',{method:'POST',body:JSON.stringify({op:'check',notes:window.__inkleaf.S.notes.filter(n=>!n.deleted).map(n=>n.title+(n.locked?' (locked)':''))})});})();
