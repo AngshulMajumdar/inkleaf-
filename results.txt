@@ -1,0 +1,26 @@
+Safari: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1 · 5 touch points · 1032x1290 css px
+PASS  Opens on an iPad with the install hint — hint shown in Safari tab
+PASS  Install hint can be dismissed — dismissed and remembered
+PASS  Safari page-zoom gesture is blocked — gesturestart/change/end prevented
+PASS  Offline service worker installs — worker active, cache inkleaf-v2.1.3
+PASS  New page note on a tablet-size screen — page 900×1273 css px
+PASS  Apple Pencil strokes keep pressure — pressure 0.10–0.94
+PASS  Pencil hover shows a cursor without drawing — hover preview, no ink
+PASS  Finger and palm do not draw once the Pencil is used — touch ignored for ink
+PASS  Hold-to-shape, fountain pen, calligraphy brush — pen, pen, fountain, brush
+PASS  Text box, image and attachment — text box, image, attachment
+PASS  Export as PDF goes to Safari's download — iPad test.pdf 151989 bytes
+PASS  Two pages, landscape spread — 1032×1290: stacked
+PASS  Back closes and saves the note — 4 strokes, 3 boxes, 2 pages
+PASS  PDF import renders pages with pdf.js — 2 pages rendered and annotated
+PASS  PIN lock with WebCrypto, reopen — encrypted, reopened with image
+PASS  Backup download — inkleaf-backup-2026-12-19.json 193534 bytes
+PASS  Hostile shared note is shown as text, loads nothing remote — escaped, damaged entries skipped (Note added (2 damaged items skipped))
+PASS  Damaged backup file gives a clear message — Could not restore: the file is damaged or incomplete
+PASS  Pressing back quickly several times stays in the app — one note saved, still on the list
+PASS  Big paste goes in fast and in the right place — 5,000 lines in 143 ms
+PASS  Bengali and Arabic titles, search — both found
+PASS  Native-only features stay hidden — no Android bridge; web fallbacks used
+PASS  No script errors — none
+PASS  Stored notes read back by a fresh page; offline worker active — {'notes': ['Evil <img src=x onerror="window.__x=1">', 'iPad test (locked)', 'lecture', 'Back spam', '', 'বাংলা ফুরিয়ার নোট', 'ملاحظة عربية'], 'worker': True, 'caches': ['inkleaf-v2.1.3']}
+INFO  Offline start: file server stopped, app reopened — see 99-offline-start.png
