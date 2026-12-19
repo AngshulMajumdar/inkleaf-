@@ -1,7 +1,7 @@
 ; Inkleaf for Windows: per-user installer (no administrator rights needed)
 Unicode true
 !include "MUI2.nsh"
-!define VERSION "2.1.1"
+!define VERSION "2.1.2"
 Name "Inkleaf"
 OutFile "..\Inkleaf-Setup-${VERSION}.exe"
 InstallDir "$LOCALAPPDATA\Programs\Inkleaf"

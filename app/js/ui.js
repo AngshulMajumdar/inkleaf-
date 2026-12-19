@@ -34,7 +34,10 @@ export function modal({ title, body, buttons = [{ label: 'OK', value: true, prim
     if (typeof body === 'string') content.innerHTML = body; else if (body) content.append(body);
     box.append(content);
     const row = h('div', { class: 'modal-actions' });
-    const close = (v) => { back.classList.remove('show'); setTimeout(() => back.remove(), 160); resolve(v); };
+    const close = (v) => {
+      if (back.contains(document.activeElement)) document.activeElement.blur(); // hide the on-screen keyboard with the dialog
+      back.classList.remove('show'); setTimeout(() => back.remove(), 160); resolve(v);
+    };
     for (const b of buttons) {
       row.append(h('button', { class: 'btn' + (b.primary ? ' primary' : '') + (b.danger ? ' danger' : ''), onclick: () => close(typeof b.value === 'function' ? b.value(content) : b.value) }, b.label));
     }
@@ -55,7 +58,7 @@ export async function prompt(title, value = '', placeholder = '') {
   return modal({
     title, body: input,
     buttons: [{ label: 'Cancel', value: null }, { label: 'OK', primary: true, value: () => input.value.trim() }],
-    onOpen: () => setTimeout(() => { input.focus(); input.select(); }, 60),
+    onOpen: () => setTimeout(() => { if (input.isConnected && input.closest('.modal-back.show')) { input.focus(); input.select(); } }, 60),
   });
 }
 
@@ -72,7 +75,8 @@ export function pinPad({ title, subtitle = '', check, confirmTwice = false }) {
     wrap.append(sub, input, err);
     let first = null;
     const back = h('div', { class: 'modal-back' });
-    const close = (v) => { back.classList.remove('show'); setTimeout(() => back.remove(), 160); resolve(v); };
+    // closing drops the focus first, so the on-screen keyboard goes away with the dialog
+    const close = (v) => { input.blur(); back.classList.remove('show'); setTimeout(() => back.remove(), 160); resolve(v); };
     let busy = false;
     const submit = async () => {
       if (busy) return;
@@ -97,7 +101,7 @@ export function pinPad({ title, subtitle = '', check, confirmTwice = false }) {
     back.addEventListener('pointerdown', (e) => { if (e.target === back) close(null); });
     document.body.append(back);
     requestAnimationFrame(() => back.classList.add('show'));
-    setTimeout(() => input.focus(), 60);
+    setTimeout(() => { if (back.classList.contains('show')) input.focus(); }, 60); // not if it already closed
   });
 }
 
