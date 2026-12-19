@@ -128,7 +128,8 @@ export class Ink {
   }
 
   load(strokes) {
-    this.strokes = (strokes || []).map((s) => (s.bb ? s : { ...s, bb: bbox(s) }));
+    // skip strokes a damaged file could carry (missing points, non-numbers) instead of failing to draw the page
+    this.strokes = (Array.isArray(strokes) ? strokes : []).filter((s) => s && Array.isArray(s.p) && s.p.length >= 3 && s.p.every(Number.isFinite)).map((s) => (s.bb ? s : { ...s, bb: bbox(s) }));
     this.undoStack = []; this.redoStack = [];
     this.sel = null; this.cur = null;
     this.invalidate();

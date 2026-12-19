@@ -1,9 +1,9 @@
 // Offline support: cache the whole app on install, serve from cache, refresh in the background.
-const VERSION = 'inkleaf-v2.1.2';
+const VERSION = 'inkleaf-v2.1.3';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/db.js', 'js/crypto.js', 'js/ink.js', 'js/editor.js', 'js/media.js', 'js/pdfio.js', 'js/ui.js',
-  'js/pages.js', 'js/boxes.js', 'js/templates.js', 'js/shapes.js', 'js/ai.js', 'js/sync.js', 'js/native.js',
+  'js/pages.js', 'js/boxes.js', 'js/templates.js', 'js/shapes.js', 'js/ai.js', 'js/sync.js', 'js/native.js', 'js/clean.js',
   'vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs', 'vendor/jspdf.umd.min.js', 'vendor/html2canvas.min.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
 ];

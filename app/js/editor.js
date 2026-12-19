@@ -177,8 +177,51 @@ export class TextEditor {
     if (!cd) return;
     const files = [...(cd.files || [])].filter((f) => f.type.startsWith('image/'));
     if (files.length && this.onPasteImage) { e.preventDefault(); files.forEach((f) => this.onPasteImage(f)); return; }
-    const html = cd.getData('text/html');
+    const html = cd.getData('text/html'), text = cd.getData('text/plain');
+    // Chromium's own paste slows down sharply with many paragraphs (minutes for a few thousand lines into an
+    // empty paragraph), so big pastes are put in directly. Small ones keep the browser's paste and undo.
+    const big = (html || text).length > 20000 || (text.match(/\n/g) || []).length > 300;
+    if (big) {
+      const frag = html ? sanitize(html, { paste: true }) : text.replace(/\r\n?/g, '\n').split('\n').map((l) => (l ? `<p>${l.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>` : '<p><br></p>')).join('');
+      if (this.insertBlocks(frag)) { e.preventDefault(); this.onChange(); return; }
+    }
     if (html) { e.preventDefault(); document.execCommand('insertHTML', false, sanitize(html, { paste: true })); this.onChange(); }
+  }
+  // Insert block HTML at the caret in linear time: splits the paragraph at the caret, or replaces it if empty.
+  insertBlocks(html) {
+    const s = getSelection();
+    if (!s.rangeCount) return false;
+    const r = s.getRangeAt(0);
+    if (!this.el.contains(r.commonAncestorContainer)) return false;
+    r.deleteContents();
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    const frag = tpl.content;
+    if (![...frag.childNodes].some((n) => n.nodeType === 1 && /^(P|DIV|H\d|UL|OL|LI|BLOCKQUOTE|PRE|TABLE)$/.test(n.tagName))) {
+      const p = document.createElement('p'); p.append(frag); frag.append(p); // inline-only HTML still lands in a paragraph
+    }
+    const last = frag.lastChild;
+    let block = r.startContainer;
+    while (block && block.parentNode !== this.el) block = block.parentNode;
+    if (!block || block === this.el) {
+      const ref = this.el.childNodes[r.startOffset] || null;
+      this.el.insertBefore(frag, ref);
+    } else {
+      const tail = document.createRange();
+      tail.setStart(r.startContainer, r.startOffset);
+      tail.setEnd(block, block.childNodes.length);
+      const rest = tail.extractContents();
+      const after = block.cloneNode(false);
+      after.append(rest);
+      block.after(frag);
+      if (after.textContent || after.querySelector('img,audio,figure')) last.after(after);
+      if (!block.textContent && !block.querySelector('img,audio,figure')) block.remove();
+    }
+    const c = document.createRange();
+    c.selectNodeContents(last); c.collapse(false);
+    s.removeAllRanges(); s.addRange(c);
+    this.range = c.cloneRange();
+    return true;
   }
 
   // ----- load / save -----

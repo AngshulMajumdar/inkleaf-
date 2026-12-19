@@ -51,7 +51,25 @@ export async function pdfToImages(file, { onProgress, askPassword, maxW = 1600 }
 // ---------------- export ----------------
 const EXPORT_W = 800; // CSS px of the off-screen copy
 
-function buildCopy(liveDoc, liveEditor) {
+// Keep only about `chars` characters of text (a thumbnail of a 1 MB note needs the first screenful, not all of it).
+// html2canvas copies the whole page before drawing; the live screens (with the full note in them) are left out.
+const SKIP_LIVE = (el) => el.id === 'editorView' || el.id === 'listView';
+function trimTo(root, chars) {
+  let left = chars, cut = null;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const drop = [];
+  for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+    if (cut) { drop.push(t); continue; }
+    if (t.data.length >= left) { t.data = t.data.slice(0, left); cut = t; }
+    else left -= t.data.length;
+  }
+  if (!cut) return;
+  drop.forEach((t) => t.remove());
+  // everything after the top-level block holding the cut (images, empty paragraphs) goes too
+  let top = cut; while (top.parentNode && top.parentNode !== root) top = top.parentNode;
+  while (top.nextSibling) top.nextSibling.remove();
+}
+function buildCopy(liveDoc, liveEditor, limit = 0) {
   const wrap = document.createElement('div');
   wrap.className = 'export-wrap';
   const page = document.createElement('div');
@@ -60,6 +78,7 @@ function buildCopy(liveDoc, liveEditor) {
   const content = liveEditor.cloneNode(true);
   content.removeAttribute('id');
   content.removeAttribute('contenteditable');
+  if (limit) trimTo(content, limit);
   content.querySelectorAll('.selected').forEach((n) => n.classList.remove('selected'));
   content.querySelectorAll('.audio').forEach((a) => {
     const lbl = document.createElement('div');
@@ -148,18 +167,17 @@ function paginate(page, content, strokes) {
 
 export async function renderNote({ liveDoc, liveEditor, strokes, paper, paperColor, pxWidth = 1240, onProgress, maxHeight = Infinity }) {
   const html2canvas = await loadScript('html2canvas.min.js', 'html2canvas');
-  const { wrap, page, content } = buildCopy(liveDoc, liveEditor);
+  const { wrap, page, content } = buildCopy(liveDoc, liveEditor, maxHeight < Infinity ? 6000 : 0);
   try {
     await Promise.all([...content.querySelectorAll('img')].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
-    let ranges = paginate(page, content, strokes);
-    if (maxHeight < Infinity) ranges = [[0, maxHeight, 0, maxHeight]];
+    const ranges = maxHeight < Infinity ? [[0, maxHeight, 0, maxHeight]] : paginate(page, content, strokes);
     const scale = pxWidth / EXPORT_W;
     const k = pxWidth / DOC_W; // doc units -> output px
     const out = [];
     for (let i = 0; i < ranges.length; i++) {
       const [a, cut, top, pageH] = ranges[i];
       const u = EXPORT_W / DOC_W; // CSS px per doc unit
-      const shot = await html2canvas(page, { backgroundColor: null, scale, y: a + page.getBoundingClientRect().top + window.scrollY, height: cut - a, width: EXPORT_W, x: 0, logging: false, useCORS: false });
+      const shot = await html2canvas(page, { backgroundColor: null, scale, y: a + page.getBoundingClientRect().top + window.scrollY, height: cut - a, width: EXPORT_W, x: 0, logging: false, useCORS: false, ignoreElements: SKIP_LIVE });
       const c = document.createElement('canvas');
       c.width = Math.round(pxWidth);
       c.height = Math.round(pageH * scale);

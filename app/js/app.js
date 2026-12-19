@@ -8,6 +8,7 @@ import * as AI from './ai.js';
 import { Dav, syncNow } from './sync.js';
 import * as N from './native.js';
 import { TextEditor, sanitize } from './editor.js';
+import { cleanNote, cleanFolder } from './clean.js';
 import { processImage, Recorder, fmtDur } from './media.js';
 import { pdfToImages, renderNote, renderPages, canvasesToPDF } from './pdfio.js';
 import { $, $$, h, esc, icon, toast, modal, prompt, confirm, pinPad, sheet, PALETTE, HL_PALETTE } from './ui.js';
@@ -28,18 +29,22 @@ let cur = null; // open note: { note, key, salt, dirty, thumbDirty, isNew }
 
 // ---------------------------------------------------------------- history layers (Android back button)
 const layers = [];
+// backs = script-driven history.back() calls not yet answered by popstate, so a double press can't run past the
+// app's first history entry (which would leave the page or close the app).
+let backs = 0;
 function pushLayer(close) { layers.push(close); history.pushState({ l: layers.length }, ''); }
-function popLayer() { if (layers.length) history.back(); }
-window.addEventListener('popstate', () => { const c = layers.pop(); if (c) c(); });
+function popLayer() { if (layers.length > backs) { backs++; history.back(); } }
+window.addEventListener('popstate', () => { if (backs) backs--; const c = layers.pop(); if (c) c(); });
 // Android back button (called by the app shell): close the top layer. Script-driven history.back() is used because
 // WebView's own back skips entries added without a user gesture (e.g. a note opened from a home-screen shortcut).
-window.__inkleafBack = () => { if (!layers.length) return false; history.back(); return true; };
+window.__inkleafBack = () => { if (layers.length > backs) { backs++; history.back(); return true; } return backs > 0; };
 history.replaceState({ l: 0 }, '');
 
 // ---------------------------------------------------------------- helpers
 const now = () => Date.now();
 const fmtDate = (t) => {
   const d = new Date(t), n = new Date();
+  if (!Number.isFinite(d.getTime())) return '';
   if (d.toDateString() === n.toDateString()) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: d.getFullYear() === n.getFullYear() ? undefined : 'numeric' });
 };
@@ -66,7 +71,11 @@ async function shareOrDownload(files) {
   }
   for (const f of files) await download(f, f.name);
 }
-const safeName = (s) => (s || 'Note').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim().slice(0, 60) || 'Note';
+const safeName = (s) => {
+  let n = String(s || '').replace(/[^\p{L}\p{M}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).replace(/[. ]+$/, '').replace(/^[. ]+/, '');
+  if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(n)) n = '_' + n; // reserved device names on Windows
+  return n || 'Note';
+};
 async function saveSettings() { await db.setMeta('settings', S.settings); }
 function applyTheme() {
   const t = S.settings.theme;
@@ -200,14 +209,14 @@ function card(n) {
   const el = h('article', { class: 'card' + (S.selected.has(n.id) ? ' selected' : '') + (n.locked ? ' locked' : ''), 'data-id': n.id });
   const preview = h('div', { class: 'card-prev' + (n.paperColor === '#202124' && n.thumb ? ' dark' : '') });
   if (n.locked) preview.innerHTML = `<div class="lock-prev">${icon('lock', 34)}</div>`;
-  else if (n.thumb) preview.append(h('img', { src: n.thumb, alt: '', loading: 'lazy' }));
+  else if (n.thumb && /^data:image\//.test(n.thumb)) preview.append(h('img', { src: n.thumb, alt: '', loading: 'lazy' }));
   else preview.append(h('div', { class: 'snippet' }, (n.text || n.inkText || '').slice(0, 220) || ' '));
   el.append(preview, h('div', { class: 'card-meta' },
     h('div', { class: 'card-title' }, n.title || (n.locked ? 'Locked note' : (n.text || '').split('\n')[0].slice(0, 40) || 'Untitled')),
     h('div', { class: 'card-sub' },
       n.favorite ? h('span', { class: 'fav', html: icon('star', 13) }) : null,
       n.locked ? h('span', { html: icon('lock', 13) }) : null,
-      S.view.kind === 'trash' ? `${Math.max(0, TRASH_DAYS - Math.floor((now() - n.deleted) / 864e5))} days left` : fmtDate(n.updated),
+      S.view.kind === 'trash' ? `${Math.min(TRASH_DAYS, Math.max(0, TRASH_DAYS - Math.floor((now() - n.deleted) / 864e5)))} days left` : fmtDate(n.updated),
       folder && S.view.kind !== 'folder' ? h('span', { class: 'card-folder' }, folder.name) : null)));
   el.append(h('span', { class: 'card-check', html: icon('check', 16) }));
   // tap / long-press
@@ -263,9 +272,10 @@ async function purge(list, { tomb = true } = {}) {
   const tombs = tomb ? (await db.meta('tomb')) || {} : null;
   for (const n of list) {
     if (tombs) tombs[n.id] = now();
-    for (const b of n.blobs || []) await db.del('blobs', b);
     await db.del('notes', n.id);
     S.notes = S.notes.filter((x) => x.id !== n.id);
+    // attachments can be shared (sync conflict copies, duplicates): keep any another note still uses
+    for (const b of n.blobs || []) if (!S.notes.some((x) => (x.blobs || []).includes(b))) await db.del('blobs', b);
   }
   if (tombs) { await db.setMeta('tomb', tombs); scheduleSync(); }
 }
@@ -529,9 +539,24 @@ function saveNow() {
       n.enc = await C.encryptJSON(c.key, c.salt, content);
       delete n.pages; // page layout is part of the encrypted content
     } else Object.assign(n, content);
-    await db.put('notes', n);
+    try { await db.put('notes', n); } catch (e) { retryPut(n, e); }
   }).catch((e) => { console.error(e); toast('Save failed: ' + e.message); });
   return saving;
+}
+// A note that couldn't be written (storage full, disk error) stays in memory and is retried until it goes through,
+// so closing the note or carrying on writing doesn't lose it.
+const pendingPuts = new Map();
+window.addEventListener('beforeunload', (e) => { if (pendingPuts.size) { e.preventDefault(); e.returnValue = ''; } });
+function retryPut(n, err) {
+  console.warn('save failed', err);
+  const first = !pendingPuts.size;
+  pendingPuts.set(n.id, n);
+  if (first) toast(/quota/i.test((err && (err.name + err.message)) || '') ? 'Not saved: device storage is full. Free some space; Inkleaf keeps trying.' : 'Not saved yet. Inkleaf keeps trying.', 5000);
+  clearTimeout(retryPut.t);
+  retryPut.t = setTimeout(async () => {
+    for (const [id, x] of [...pendingPuts]) { try { await db.put('notes', x); pendingPuts.delete(id); } catch (e) {} }
+    if (pendingPuts.size) retryPut([...pendingPuts.values()][0], null); else toast('Saved');
+  }, 3000);
 }
 function isEmpty() {
   return !$('#titleInput').value.trim() && !ink.strokes.length && !boxes.list.length &&
@@ -1377,7 +1402,8 @@ async function runSync(manual) {
     S.lastSync = now();
     if (!cur) renderList();
     const el = document.getElementById('syncStatus'); if (el) el.textContent = fmtDate(S.lastSync);
-    if (manual) toast(st.up || st.down || st.removed ? `Synced: ${st.up} sent, ${st.down} received${st.removed ? `, ${st.removed} removed` : ''}` : 'Everything is up to date');
+    if (st.conflicts) toast(`${st.conflicts} note${st.conflicts > 1 ? 's were' : ' was'} changed on two devices. Both versions are kept.`, 5000);
+    else if (manual) toast(st.up || st.down || st.removed ? `Synced: ${st.up} sent, ${st.down} received${st.removed ? `, ${st.removed} removed` : ''}` : 'Everything is up to date');
     return true;
   } catch (e) {
     console.warn('sync', e);
@@ -1522,28 +1548,47 @@ async function importBackup() {
   if (!file) return;
   busy(true, 'Restoring…');
   try {
-    const data = JSON.parse(await file.text());
-    if (data.app !== 'inkleaf') throw new Error('Not an Inkleaf file');
-    if (!S.lock && data.lock) { S.lock = data.lock; await db.setMeta('lock', S.lock); }
-    for (const f of data.folders || []) if (!S.folders.some((x) => x.id === f.id)) { await db.put('folders', f); S.folders.push(f); }
+    let data;
+    try { data = JSON.parse((await file.text()).replace(/^\uFEFF/, '')); }
+    catch (e) { throw new Error(file.size ? 'the file is damaged or incomplete' : 'the file is empty'); }
+    if (!data || typeof data !== 'object' || data.app !== 'inkleaf') throw new Error('this is not an Inkleaf backup or note');
+    const list = (v) => (Array.isArray(v) ? v : []);
+    if (!S.lock && data.lock && typeof data.lock === 'object' && data.lock.salt) { S.lock = data.lock; await db.setMeta('lock', S.lock); }
+    for (const raw of list(data.folders)) {
+      const f = cleanFolder(raw);
+      if (f && !S.folders.some((x) => x.id === f.id)) { await db.put('folders', f); S.folders.push(f); }
+    }
+    // notes first decide which attachments are wanted; damaged entries are skipped, not fatal
+    const notes = [];
+    let skipped = 0;
+    for (const raw of list(data.notes)) {
+      let n = null;
+      try { if (raw && raw.enc && typeof raw.enc.ct === 'string') raw.enc = { ...raw.enc, ct: C.b64.to(raw.enc.ct) }; n = cleanNote(raw); } catch (e) { n = null; }
+      if (!n) { skipped++; continue; }
+      if (n.folderId && !S.folders.some((f) => f.id === n.folderId)) n.folderId = null;
+      notes.push(n);
+    }
     const have = new Set(await db.keys('blobs'));
-    for (const b of data.blobs || []) {
-      if (have.has(b.id)) continue;
-      if (b.enc) await db.put('blobs', { id: b.id, type: b.type, enc: { ...b.enc, ct: C.b64.to(b.enc.ct) } });
-      else await db.put('blobs', { id: b.id, type: b.type, data: new Blob([C.b64.to(b.data)], { type: b.type }) });
+    for (const b of list(data.blobs)) {
+      try {
+        if (!b || typeof b.id !== 'string' || have.has(b.id)) continue;
+        const type = typeof b.type === 'string' ? b.type.slice(0, 120) : '';
+        if (b.enc) await db.put('blobs', { id: b.id, type, enc: { salt: b.enc.salt, iv: b.enc.iv, ct: C.b64.to(b.enc.ct) } });
+        else if (typeof b.data === 'string') await db.put('blobs', { id: b.id, type, data: new Blob([C.b64.to(b.data)], { type }) });
+      } catch (e) { skipped++; }
     }
     let added = 0;
-    for (const n of data.notes || []) {
-      if (n.enc) n.enc.ct = C.b64.to(n.enc.ct);
+    for (const n of notes) {
       const ex = S.notes.find((x) => x.id === n.id);
       if (ex && ex.updated >= n.updated) continue;
       await db.put('notes', n);
-      if (ex) Object.assign(ex, n); else S.notes.push(n);
+      if (ex) { Object.keys(ex).forEach((k) => delete ex[k]); Object.assign(ex, n); } else S.notes.push(n);
       added++;
     }
     renderList(); renderDrawer(); scheduleSync();
-    toast(data.kind === 'note' ? (added ? 'Note added' : 'You already have this note') : `Restored ${added} note${added === 1 ? '' : 's'}`);
-  } catch (e) { toast('Restore failed: ' + e.message); }
+    const msg = data.kind === 'note' ? (added ? 'Note added' : notes.length ? 'You already have this note' : 'Nothing could be read from this note') : `Restored ${added} note${added === 1 ? '' : 's'}`;
+    toast(skipped ? `${msg} (${skipped} damaged item${skipped === 1 ? '' : 's'} skipped)` : msg, skipped ? 4000 : 2200);
+  } catch (e) { console.warn(e); toast('Could not restore: ' + e.message, 4000); }
   finally { busy(false); }
 }
 
@@ -1603,7 +1648,8 @@ function wire() {
     if (v) { const n = await newNote({ layout: v }); openNote(n.id, { isNew: true }); }
   }, 500); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => $('#fab').addEventListener(t, () => clearTimeout(fabTimer)));
-  $('#fab').onclick = async () => { if (fabLong) return; const n = await newNote(); openNote(n.id, { isNew: true }); };
+  let fabBusy = false;
+  $('#fab').onclick = async () => { if (fabLong || fabBusy || cur) return; fabBusy = true; try { const n = await newNote(); await openNote(n.id, { isNew: true }); } finally { fabBusy = false; } };
 
   $('#btnBack').onclick = () => popLayer();
   $('#btnUndo').addEventListener('pointerdown', (e) => e.preventDefault());
@@ -1694,4 +1740,5 @@ async function iosSetup() {
   document.body.append(hint);
 }
 window.__inkleaf = { S, ink, editor, get cur() { return cur; } };
+window.__inkleafSafeName = safeName;
 boot();

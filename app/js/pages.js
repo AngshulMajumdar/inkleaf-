@@ -14,6 +14,8 @@ export class Pages {
   dark() { return this.color === '#202124'; }
   async setNote(pages, color) {
     this.revoke();
+    // a page without a usable height (older or damaged data) would lay out as nothing and look like a lost note
+    for (const pg of pages) if (!(pg.h > 0 && pg.h < 1e5)) pg.h = 1414;
     this.pages = pages;
     this.color = color || '#ffffff';
     this.doc.querySelectorAll('.pg-sheet, .add-page').forEach((n) => n.remove());

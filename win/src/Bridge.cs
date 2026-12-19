@@ -37,13 +37,26 @@ namespace Inkleaf
         public string penButton() => "0";   // Windows Ink already reports the barrel button and eraser to the page
 
         // ---------- files: start(name, mime) -> chunk(b64)... -> end("save" | "share" | "view"), into Downloads\Inkleaf
+        // Windows refuses some names outright: device names (CON, NUL, COM1…, even with an extension), trailing dots
+        // or spaces, and control characters.
+        static string SafeFile(string name, string fallback)
+        {
+            name = name ?? "";
+            foreach (char c in Path.GetInvalidFileNameChars()) name = name.Replace(c, ' ');
+            name = name.Trim().TrimEnd('.', ' ').TrimStart('.', ' ');
+            if (name.Length == 0) name = fallback;
+            string stem = name.Split('.')[0].Trim();
+            if (System.Text.RegularExpressions.Regex.IsMatch(stem, "^(con|prn|aux|nul|com[0-9]|lpt[0-9])$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) name = "_" + name;
+            return name;
+        }
+
         public string start(string name, string type)
         {
             try
             {
                 string dir = Path.Combine(Downloads(), "Inkleaf");
                 Directory.CreateDirectory(dir);
-                foreach (char c in Path.GetInvalidFileNameChars()) name = name.Replace(c, ' ');
+                name = SafeFile(name, "Inkleaf file");
                 string stem = Path.GetFileNameWithoutExtension(name), ext = Path.GetExtension(name), p = Path.Combine(dir, name);
                 for (int i = 2; File.Exists(p); i++) p = Path.Combine(dir, $"{stem} ({i}){ext}");
                 filePath = p;
@@ -157,9 +170,9 @@ namespace Inkleaf
         {
             try
             {
-                if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z0-9]{6,40}$")) return "error: bad id";
-                foreach (char c in Path.GetInvalidFileNameChars()) title = title.Replace(c, ' ');
-                title = title.Trim().Length > 0 ? title.Trim() : "Note";
+                if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[A-Za-z0-9_-]{1,64}$")) return "error: bad id";
+                title = SafeFile(title, "Note");
+                if (title.Length > 80) title = title.Substring(0, 80).TrimEnd(' ', '.');
                 string iconDir = Path.Combine(Program.DataDir, "icons");
                 Directory.CreateDirectory(iconDir);
                 string ico = Path.Combine(iconDir, id + ".ico");

@@ -252,6 +252,27 @@
     await cmd('key', { keys: 'esc' }); await waitFor(() => $('#listView.active'), 8000, 'list');
     return `shortcuts: ${lnk}; second launch handed the note to the running app`;
   });
+  step('A note called "con" (reserved name on Windows) still exports and pins', async () => {
+    I().S.settings.newLayout = 'scroll';
+    $('#fab').click(); await waitFor(() => $('#editorView.active'), 8000, 'editor');
+    $('#titleInput').value = 'con'; $('#titleInput').dispatchEvent(new Event('input', { bubbles: true }));
+    $('#editor').focus(); document.execCommand('insertText', false, 'reserved name test');
+    await sleep(900);
+    $('#btnEdMore').click(); await pick('Export as PDF');
+    await waitFor(() => /Downloads\/Inkleaf|fail/i.test($('#toast').textContent), 30000, 'export result');
+    assert(!/fail/i.test($('#toast').textContent), $('#toast').textContent);
+    await waitFor(async () => cmd('window', { match: 'Inkleaf', cls: 'CabinetWClass' }), 15000, 'Explorer window').catch(() => {});
+    await cmd('close', { match: 'Inkleaf', cls: 'CabinetWClass' }); await cmd('activate');
+    const d = await cmd('downloads');
+    assert(/_con\.pdf:\d+/.test(d), 'PDF not saved under a safe name: ' + d);
+    $('#btnEdMore').click(); await pick('Add to Start menu');
+    await waitFor(() => /Start menu|error|fail/i.test($('#toast').textContent), 8000, 'pin toast');
+    const lnk = await cmd('shortcuts');
+    assert(/_con\.lnk/.test(lnk), 'shortcut not created: ' + lnk + ' / ' + $('#toast').textContent);
+    await cmd('key', { keys: 'esc' }); await waitFor(() => $('#listView.active'), 8000, 'list');
+    I().S.settings.newLayout = 'pages';
+    return 'saved as _con.pdf, shortcut _con.lnk';
+  });
   step('Backup is written to Downloads', async () => {
     $('#btnListMore').click(); await pick('Settings');
     $$('.set-row').find((r) => r.textContent.includes('Export backup')).click();

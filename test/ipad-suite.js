@@ -188,6 +188,74 @@ const done = () => { window.__wkDone = true; report({ done: true }); };
     document.querySelector('.modal-back, .sheet-back')?.click?.();
     return `${f.name} ${f.size} bytes`;
   });
+  // ---------- edge cases
+  step('Hostile shared note is shown as text, loads nothing remote', async () => {
+    const evil = '<img src=x onerror="window.__x=1">';
+    const before = performance.getEntriesByType('resource').length;
+    fakeFile = new File([JSON.stringify({ app: 'inkleaf', kind: 'note', notes: [{ id: 'evilwk', title: 'Evil ' + evil, created: Date.now(), updated: Date.now(), layout: 'pages', thumb: 'https://evil.example/t.png', html: evil,
+      pages: [{ id: 'q1', tpl: evil }], ink: [{ t: 'pen', p: null }, { t: 'pen', c: '#000', w: 2, g: 'q1', p: [10, 10, 0.5, 60, 60, 0.5] }], boxes: [{ id: 'b', kind: 'text', pg: 'q1', x: 10, y: 10, w: 200, html: evil + 'hi' }] }, null, { title: 'no id' }] })], 'evil.inkleaf', { type: '' });
+    $('#btnListMore').click(); await pick('Import notes or backup');
+    const card = await waitFor(() => $('.card[data-id="evilwk"]'), 8000, 'imported card');
+    assert(card.textContent.includes('<img'), 'title not escaped');
+    card.click(); await waitFor(() => $('#editorView.active') && sheet(), 8000, 'editor');
+    await sleep(600);
+    assert(!window.__x, 'script ran');
+    const remote = performance.getEntriesByType('resource').slice(before).filter((e) => /evil\.example/.test(e.name));
+    assert(!remote.length, 'remote image loaded');
+    assert(strokes().length === 1, 'bad stroke not dropped: ' + strokes().length);
+    $('#btnBack').click(); await waitFor(() => $('#listView.active'), 8000, 'list');
+    return 'escaped, damaged entries skipped (' + $('#toast').textContent + ')';
+  });
+  step('Damaged backup file gives a clear message', async () => {
+    fakeFile = new File(['{"app":"inkleaf","notes":[{"id":"x","title":"cut off'], 'broken.json', { type: 'application/json' });
+    $('#btnListMore').click(); await pick('Import notes or backup');
+    await waitFor(() => /damaged|incomplete/.test($('#toast').textContent), 6000, 'message');
+    assert($('#listView.active') && !$('#busy.show'), 'app stuck');
+    return $('#toast').textContent;
+  });
+  step('Pressing back quickly several times stays in the app', async () => {
+    const href = location.href;
+    $('#fab').click(); await waitFor(() => $('#editorView.active'), 8000, 'editor');
+    $('#titleInput').value = 'Back spam'; $('#titleInput').dispatchEvent(new Event('input', { bubbles: true }));
+    for (let i = 0; i < 4; i++) window.__inkleafBack();
+    await sleep(1500);
+    assert(location.href === href && $('#listView.active'), 'left the app or stuck: ' + location.href);
+    assert(I().S.notes.filter((n) => n.title === 'Back spam').length === 1, 'note not saved once');
+    return 'one note saved, still on the list';
+  });
+  step('Big paste goes in fast and in the right place', async () => {
+    I().S.settings.newLayout = 'scroll';
+    $('#fab').click(); await waitFor(() => $('#editorView.active'), 8000, 'editor');
+    const e = $('#editor'); e.innerHTML = '<p>hello world</p>'; e.focus();
+    const r = document.createRange(); r.setStart(e.firstChild.firstChild, 5); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r);
+    const dt = new DataTransfer(); dt.setData('text/plain', Array.from({ length: 5000 }, (_, i) => 'L' + i).join('\n'));
+    const t0 = performance.now();
+    e.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    const ms = Math.round(performance.now() - t0);
+    const ps = $$('#editor > p').map((p) => p.textContent);
+    assert(ps.length === 5002 && ps[0] === 'hello' && ps[1] === 'L0' && ps[5000] === 'L4999' && ps[5001] === ' world', 'wrong layout ' + ps.length + ' ' + ps.slice(0, 2) + ' ' + ps.slice(-2));
+    assert(ms < 5000, 'slow: ' + ms);
+    $('#btnBack').click(); await waitFor(() => $('#listView.active'), 15000, 'list');
+    I().S.settings.newLayout = 'pages';
+    return `5,000 lines in ${ms} ms`;
+  });
+  step('Bengali and Arabic titles, search', async () => {
+    I().S.settings.newLayout = 'scroll';
+    for (const t of ['বাংলা ফুরিয়ার নোট', 'ملاحظة عربية']) {
+      $('#fab').click(); await waitFor(() => $('#editorView.active'), 8000, 'editor');
+      $('#titleInput').value = t; $('#titleInput').dispatchEvent(new Event('input', { bubbles: true }));
+      $('#btnBack').click(); await waitFor(() => $('#listView.active'), 8000, 'list'); await sleep(300);
+    }
+    $('#btnSearch').click(); const q = $('#searchInput');
+    q.value = 'ফুরিয়ার'; q.dispatchEvent(new Event('input', { bubbles: true })); await sleep(300);
+    const n1 = $$('.card').length;
+    q.value = 'عربية'; q.dispatchEvent(new Event('input', { bubbles: true })); await sleep(300);
+    const n2 = $$('.card').length;
+    $('#btnSearchClose').click(); await sleep(200);
+    I().S.settings.newLayout = 'pages';
+    assert(n1 === 1 && n2 === 1, `search found ${n1} / ${n2}`);
+    return 'both found';
+  });
   step('Native-only features stay hidden', async () => {
     assert(!window.InkleafNative, 'native bridge present?');
     return 'no Android bridge; web fallbacks used';
