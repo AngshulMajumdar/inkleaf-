@@ -1,5 +1,5 @@
 // Offline support: cache the whole app on install, serve from cache, refresh in the background.
-const VERSION = 'inkleaf-v2.1.0';
+const VERSION = 'inkleaf-v2.1.1';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/db.js', 'js/crypto.js', 'js/ink.js', 'js/editor.js', 'js/media.js', 'js/pdfio.js', 'js/ui.js',

@@ -1,4 +1,4 @@
-// Page view: fixed-size sheets with templates, stacked vertically or as a two-page spread in landscape.
+// Page view: fixed-size sheets with templates, one after another down the screen (side by side only if turned on).
 import { templateSVG } from './templates.js';
 import { icon } from './ui.js';
 
@@ -8,7 +8,7 @@ export class Pages {
   constructor({ doc, scroller, onPageMenu, onAddPage, resolveBlob }) {
     Object.assign(this, { doc, scroller, onPageMenu, onAddPage, resolveBlob });
     this.pages = []; this.rects = []; this.urls = [];
-    this.spreadAllowed = true;
+    this.spreadAllowed = false;
     this.color = '#ffffff';
   }
   dark() { return this.color === '#202124'; }

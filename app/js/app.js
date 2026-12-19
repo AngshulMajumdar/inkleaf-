@@ -20,7 +20,7 @@ const RELOCK_MS = 5 * 60 * 1000;
 const S = {
   notes: [], folders: [], lock: null,
   view: { kind: 'all' }, search: '',
-  settings: { sort: 'updated', layout: 'grid', penOnly: false, theme: 'system', penSeen: false, twoPage: true, autoShape: false, sideButton: 'eraser',
+  settings: { sort: 'updated', layout: 'grid', penOnly: false, theme: 'system', penSeen: false, twoUp: false, autoShape: false, sideButton: 'eraser',
     newLayout: Math.min(screen.width, screen.height) >= 600 ? 'pages' : 'scroll', ai: { key: '', model: 'claude-sonnet-5-5', index: true }, dav: null, bioSealed: null },
   selecting: false, selected: new Set(),
 };
@@ -372,7 +372,7 @@ let mode = 'text';
 function docBaseWidth() { return Math.min($('#scroller').clientWidth, 560); }
 function layoutDoc() {
   if (isPages()) {
-    pages.spreadAllowed = S.settings.twoPage !== false;
+    pages.spreadAllowed = S.settings.twoUp === true;
     pages.layout(zoom);
   } else {
     const w = Math.round(docBaseWidth() * zoom);
@@ -1073,7 +1073,7 @@ async function editorMenu() {
     { label: n.locked ? 'Remove lock' : 'Lock note', icon: n.locked ? 'unlock' : 'lock', value: 'lock' },
     { label: 'Move to folder', icon: 'move', value: 'move' },
     { label: isPages() ? 'Page template' : 'Page style', icon: 'paper', value: 'paper' },
-    isPages() ? { label: S.settings.twoPage !== false ? 'Two-page view: on' : 'Two-page view: off', icon: 'grid', value: 'spread' } : null,
+    isPages() ? { label: S.settings.twoUp ? 'Pages side by side: on' : 'Pages side by side: off', icon: 'grid', value: 'spread' } : null,
     { label: 'Insert PDF pages', icon: 'pdf', value: 'pdf' },
     '-',
     { label: 'AI tools', icon: 'ai', value: 'ai' },
@@ -1091,7 +1091,7 @@ async function editorMenu() {
   if (v === 'ai') return aiMenu();
   if (v === 'share') return shareNote();
   if (v === 'pin') return pinToHome();
-  if (v === 'spread') { S.settings.twoPage = S.settings.twoPage === false; saveSettings(); layoutDoc(); toast(S.settings.twoPage ? 'Two-page view on (landscape)' : 'Two-page view off'); return; }
+  if (v === 'spread') { S.settings.twoUp = !S.settings.twoUp; saveSettings(); layoutDoc(); toast(S.settings.twoUp ? 'Pages side by side in wide windows' : 'Pages one after another'); return; }
   if (v === 'fav') { n.favorite = !n.favorite; await db.put('notes', n); toast(n.favorite ? 'Added to favourites' : 'Removed from favourites'); }
   if (v === 'move') { const f = await chooseFolder(); if (f !== undefined) { n.folderId = f; await db.put('notes', n); toast('Moved'); } }
   if (v === 'paper') { if (isPages()) await templatePicker(pages.visiblePage()); else await paperMenu(); }

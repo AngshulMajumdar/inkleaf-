@@ -94,7 +94,7 @@ body.drawer-open .drawer-back { opacity: 1; pointer-events: auto; }
 .editor-bar { background: var(--bg); border-bottom: 1px solid var(--line); }
 .title-input { flex: 1; min-width: 0; height: 40px; border: 0; background: transparent; outline: none; font-size: 18px; font-weight: 600; padding: 0 6px; }
 .ed-body { position: relative; flex: 1; min-height: 0; }
-.scroller { position: absolute; inset: 0; overflow: auto; background: var(--surface-2); overscroll-behavior: contain; }
+.scroller { position: absolute; inset: 0; overflow: auto; background: var(--surface-2); overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; }
 .page { position: relative; margin: 0 auto; container-type: inline-size; min-height: 100%; background: var(--paper, #fff); box-shadow: 0 0 0 1px var(--line); }
 .paper { position: absolute; inset: 0; pointer-events: none; background-color: var(--paper, #fff); --rule: rgba(40,80,120,.17); }
 .page.dark .paper { --rule: rgba(255,255,255,.13); }

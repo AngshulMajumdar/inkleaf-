@@ -20,11 +20,11 @@ jobs:
         run: |
           if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) { choco install nsis -y --no-progress; $env:Path += ";${env:ProgramFiles(x86)}\NSIS" }
           makensis win/installer.nsi
-          Compress-Archive -Path win/dist/* -DestinationPath Inkleaf-2.1.0-portable.zip -Force
-          Get-Item Inkleaf-Setup-2.1.0.exe, Inkleaf-2.1.0-portable.zip | Select-Object Name, Length
+          Compress-Archive -Path win/dist/* -DestinationPath Inkleaf-2.1.1-portable.zip -Force
+          Get-Item Inkleaf-Setup-2.1.1.exe, Inkleaf-2.1.1-portable.zip | Select-Object Name, Length
       - name: Install silently
         run: |
-          Start-Process .\Inkleaf-Setup-2.1.0.exe -ArgumentList '/S' -Wait
+          Start-Process .\Inkleaf-Setup-2.1.1.exe -ArgumentList '/S' -Wait
           Get-Item "$env:LOCALAPPDATA\Programs\Inkleaf\Inkleaf.exe", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Inkleaf.lnk"
           Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Inkleaf | Select-Object DisplayName, DisplayVersion
       - name: Functional test with Windows Ink pen and touch input
@@ -43,7 +43,7 @@ jobs:
         run: |
           mkdir -p out
           cp -r test/out-win/* out/ 2>/dev/null || true
-          cp Inkleaf-Setup-2.1.0.exe Inkleaf-2.1.0-portable.zip out/ 2>/dev/null || true
+          cp Inkleaf-Setup-2.1.1.exe Inkleaf-2.1.1-portable.zip out/ 2>/dev/null || true
           cd out && git init -q -b windows-results && git add -A
           git -c user.name="Windows test" -c user.email="actions@github.com" commit -q -m "Windows build and results for ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" windows-results
